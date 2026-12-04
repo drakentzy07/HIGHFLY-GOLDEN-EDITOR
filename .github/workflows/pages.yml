@@ -1,9 +1,11 @@
-name: Publish verified GOLDEN R6 to Pages
+name: GOLDEN R7 UI CLEAN - tested Pages deployment
 on:
   push:
     branches: [main]
     paths:
       - HIGHFLY-GOLDEN-R6-PAGES.zip
+      - r7/**
+      - .github/workflows/pages.yml
   workflow_dispatch:
 permissions:
   contents: read
@@ -43,6 +45,25 @@ jobs:
           assert (target/'LICENSE.txt').is_file()
           print('Verified R6 editor release')
           PY
+      - name: Apply R7 UI overlay and validate syntax
+        run: |
+          python3 r7/patch.py
+          node --input-type=module --check < site/game.js
+      - name: Real browser editor controls, previews and persistence
+        run: |
+          npm install --no-save --no-audit --no-fund playwright@1.56.1
+          npx playwright install --with-deps chromium
+          mkdir -p test-site
+          ln -s "$PWD/site" test-site/HIGHFLY-GOLDEN-EDITOR
+          python3 -m http.server 4175 --bind 127.0.0.1 --directory test-site > r7-http.log 2>&1 &
+          node r7/qa.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: r7-ui-evidence
+          path: |
+            r7-ui-clean.png
+            r7-http.log
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:

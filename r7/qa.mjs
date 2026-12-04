@@ -52,6 +52,18 @@ try{
  let saved=await p.evaluate(()=>window.__p06.metrics().records);assert.equal(saved.filter(x=>x.name==='infra-soil-8').length,4);
  let exported=await p.evaluate(()=>window.__p06.transfer());assert.ok(exported.records.some(x=>x.name==='infra-rail-8'));
  await p.reload({waitUntil:'domcontentloaded',timeout:120000});await p.waitForFunction(()=>window.__p06?.ready,{},{timeout:600000});assert.deepEqual(await p.evaluate(()=>window.__p06.metrics().records),saved);
+ // Use the actual mouse, not a direct chain API call, for both original paths.
+ for(const [button,id,l,width] of [['infraQuickSoil','infra-soil-8',8,4],['infraQuickCobble','infra-cobble-16',16,7.36]]){
+  await p.locator('#'+button).click();assert.equal(await p.locator('#edKind').inputValue(),'infra-original-roads');
+  await p.locator('img[data-key="infra:'+id+'"]').waitFor({timeout:60000});
+  const span=await p.evaluate(({l,width})=>{const api=window.__p06;for(let y=290;y<570;y+=15)for(let x=430;x<810;x+=15)for(let dx of [45,60,80]){let a=api.probe(x,y),b=api.probe(x+dx,y);if(!a||!b)continue;let d=Math.hypot(b.x-a.x,b.z-a.z),n=Math.ceil(d/l);if(n<2||n>8)continue;let ang=Math.atan2(b.z-a.z,b.x-a.x),ok=true;for(let i=0;i<=n*l;i+=.5)for(let j of [-width/2,0,width/2]){let wx=a.x+i*Math.cos(ang)-j*Math.sin(ang),wz=a.z+i*Math.sin(ang)+j*Math.cos(ang);if(Math.abs(wx)>=538||Math.abs(wz)>=538||api.height(wx,wz)<.2)ok=false}if(ok)return {x,y,dx,n}}return null},{l,width});assert.ok(span,'Dry drag span for '+id);
+  let before=await p.evaluate(id=>window.__p06.metrics().records.filter(r=>r.name===id).length,id);
+  await p.mouse.move(span.x,span.y);await p.mouse.down();await p.mouse.move(span.x+span.dx,span.y,{steps:10});await p.mouse.up();
+  await p.waitForFunction(({id,before,n})=>!window.__p06.metrics().busy&&window.__p06.metrics().records.filter(r=>r.name===id).length===before+n,{id,before,n:span.n},{timeout:120000});
+  console.log('R73_MOUSE_CHAIN',id,span.n);
+ }
+ const roadSaved=await p.evaluate(()=>window.__p06.metrics().records);
+ await p.reload({waitUntil:'domcontentloaded',timeout:120000});await p.waitForFunction(()=>window.__p06?.ready,{},{timeout:600000});assert.deepEqual(await p.evaluate(()=>window.__p06.metrics().records),roadSaved);
  console.log('R72_PASS',JSON.stringify({placed:created.map(x=>x.name),chain:3,reloaded:saved.length}));
  assert.deepEqual(errors,[]);assert.deepEqual(missing,[]);await p.screenshot({path:'r7-ui-clean.png'});console.log('R7_UI_PASS',JSON.stringify({card,moved,rotated,errors,missing}));
 }finally{console.log('R7_UI_ERRORS',JSON.stringify({errors,missing}));await browser.close()}

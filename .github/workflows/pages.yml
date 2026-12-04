@@ -1,4 +1,4 @@
-name: GOLDEN R9 - original city symmetry copy
+name: GOLDEN R10 - N3 private dual scene editor
 on:
   push:
     branches: [main]
@@ -54,6 +54,7 @@ jobs:
           python3 r7/ideal.py
           python3 r7/symmetry-plan.py
           python3 r7/symmetry.py
+          python3 r7/n3-rings.py
           node --input-type=module --check < site/game.js
       - name: Real browser editor controls, previews and persistence
         run: |
@@ -65,6 +66,7 @@ jobs:
           node r7/qa.mjs
           node r7/ideal-qa.mjs
           node r7/symmetry-qa.mjs
+          node r7/n3-rings-qa.mjs
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -73,6 +75,7 @@ jobs:
             r7-ui-clean.png
             r8-arvelia-ideal.png
             r9-arvelia-symmetry.png
+            r10-n3-empty-import.png
             r7-http.log
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3

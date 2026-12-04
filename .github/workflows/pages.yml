@@ -1,0 +1,59 @@
+name: Publish verified GOLDEN R6 to Pages
+on:
+  push:
+    branches: [main]
+    paths:
+      - HIGHFLY-GOLDEN-R6-PAGES.zip
+  workflow_dispatch:
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+concurrency:
+  group: golden-pages
+  cancel-in-progress: false
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Verify and unpack approved editor release
+        run: |
+          python3 - <<'PY'
+          import zipfile, pathlib, hashlib, json
+          archive=pathlib.Path('HIGHFLY-GOLDEN-R6-PAGES.zip')
+          assert hashlib.sha256(archive.read_bytes()).hexdigest()=='7263d3b5e65a58b635ff2e8157b85acc7e679717ded07c4d377ea7f15490948b'
+          target=pathlib.Path('site')
+          with zipfile.ZipFile(archive) as z:
+              manifest=json.loads(z.read('RELEASE-MANIFEST.json'))
+              assert manifest['release']=='GOLDEN R6'
+              assert set(z.namelist())==set(manifest['files'])|{'RELEASE-MANIFEST.json'}
+              assert len(z.namelist())==len(set(z.namelist()))
+              assert sum(n.endswith('.glb') for n in z.namelist())==216
+              for n in z.namelist():
+                  q=pathlib.PurePosixPath(n)
+                  assert not q.is_absolute() and '..' not in q.parts
+                  data=z.read(n)
+                  if n!='RELEASE-MANIFEST.json':
+                      assert hashlib.sha256(data).hexdigest()==manifest['files'][n],n
+                  dest=target/q
+                  dest.parent.mkdir(parents=True,exist_ok=True)
+                  dest.write_bytes(data)
+          assert (target/'index.html').is_file()
+          assert (target/'LICENSE.txt').is_file()
+          print('Verified R6 editor release')
+          PY
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+  deploy:
+    needs: build
+    runs-on: ubuntu-24.04
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy Pages
+        id: deployment
+        uses: actions/deploy-pages@v4

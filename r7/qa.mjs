@@ -11,8 +11,8 @@ try{
  await p.locator('#edMenu2').click();assert.equal(await p.locator('#edPanel').isVisible(),false);await p.locator('#edMenu2').click();assert.equal(await p.locator('#edPanel').isVisible(),true);
  await p.locator('#edKind').selectOption('piece');await p.locator('#edSearch').fill('kenney-castle/wall');
  await p.locator('#edItems button').filter({has:p.locator('img[data-key="piece:kenney-castle/wall"]')}).click();
- const points=await p.evaluate(()=>{let out=[];for(let y=290;y<590;y+=20)for(let x=400;x<850;x+=20){let a=window.__p06.probe(x,y);if(a&&a.y>.5&&Math.abs(a.x)<500&&Math.abs(a.z)<500)out.push({x,y})}return out});assert.ok(points.length>=2);
- let a=points[0],b=points.find(q=>Math.hypot(q.x-a.x,q.y-a.y)>35);assert.ok(b);
+ const points=await p.evaluate(()=>{let out=[];for(let y=290;y<590;y+=20)for(let x=400;x<850;x+=20){let a=window.__p06.probe(x,y);if(a&&a.h>.5&&Math.abs(a.x)<500&&Math.abs(a.z)<500)out.push({x,y})}return out});assert.ok(points.length>=2);
+ let a=points[0],b=points.find(q=>Math.abs(q.x-a.x)>35&&Math.hypot(q.x-a.x,q.y-a.y)>35);assert.ok(b);
  await p.mouse.move(a.x,a.y);await p.waitForFunction(()=>window.__p06.ui().ghost&&window.__p06.ui().ghostMeshes>0,{},{timeout:60000});
  await p.mouse.click(a.x,a.y);await p.waitForFunction(()=>!window.__p06.metrics().busy&&window.__p06.metrics().records.length===1,{},{timeout:120000});
  await p.locator('#edMove').click();await p.mouse.move(b.x,b.y);let before=await p.evaluate(()=>window.__p06.ui());assert.equal(before.mode,'move');assert.ok(before.ghost);assert.ok(before.opacity<1);assert.notEqual(before.ghostX,before.record.x);

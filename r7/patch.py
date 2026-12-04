@@ -23,7 +23,7 @@ rep("function edChoose(r){edSelected=r?.id||null;edUpdateSelection()}",ghost+"fu
 rep("function edSetMode(m){edMode=m;","function edSetMode(m){r7Clear();edMode=m;")
 rep("Tocá o arrastrá sobre el terreno para mover el conjunto.","Mové el cursor para previsualizar · clic para confirmar · Esc cancela.")
 rep("Arrastrá horizontalmente para girar.","Arrastrá horizontalmente o usá ±45°.")
-rep("Tocá el terreno para colocar el elemento del catálogo.'}","Tocá el terreno para colocar · arrastrá una muralla para repetir.';if(m==='move')r7Existing(edRecords.get(edSelected));if(m==='add')r7Addition();r7Buttons()}")
+rep("Tocá el terreno para colocar el elemento del catálogo.'}","Tocá el terreno para colocar · arrastrá una muralla para repetir.';edUpdateSelection();if(m==='move')r7Existing(edRecords.get(edSelected));if(m==='add')r7Addition();r7Buttons()}")
 rep("async function edUndo(redo=false){","async function edUndo(redo=false){r7Clear();if(edActive)edSetMode('select');")
 rep("function edMutate(f){let r=","function edMutate(f){r7Clear();let r=")
 rep("edApply(r);edHistoryPush(before)}","edApply(r);edHistoryPush(before);if(edMode==='move')r7Existing(r);r7Buttons()}")

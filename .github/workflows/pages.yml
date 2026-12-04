@@ -1,4 +1,4 @@
-name: GOLDEN R7.4 - intelligent alignment guides
+name: GOLDEN R8 - Arvelia Ideal independent playable city
 on:
   push:
     branches: [main]
@@ -50,6 +50,8 @@ jobs:
           python3 r7/patch.py
           python3 r7/infra.py
           python3 r7/guides.py
+          python3 r7/ideal-plan.py
+          python3 r7/ideal.py
           node --input-type=module --check < site/game.js
       - name: Real browser editor controls, previews and persistence
         run: |
@@ -59,12 +61,14 @@ jobs:
           ln -s "$PWD/site" test-site/HIGHFLY-GOLDEN-EDITOR
           python3 -m http.server 4175 --bind 127.0.0.1 --directory test-site > r7-http.log 2>&1 &
           node r7/qa.mjs
+          node r7/ideal-qa.mjs
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: r7-ui-evidence
           path: |
             r7-ui-clean.png
+            r8-arvelia-ideal.png
             r7-http.log
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3

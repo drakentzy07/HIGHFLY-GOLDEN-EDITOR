@@ -21,6 +21,24 @@ try{
  await p.locator('#edTurnR').click();let rotated=await p.evaluate(()=>window.__p06.metrics().records[0]);assert.ok(Math.abs(rotated.rot-moved.rot-Math.PI/4)<1e-6);
  await p.locator('#edUndo').click();await p.waitForFunction(()=>!window.__p06.metrics().busy);assert.deepEqual(await p.evaluate(()=>window.__p06.metrics().records[0]),moved);
  await p.locator('#edRedo').click();await p.waitForFunction(()=>!window.__p06.metrics().busy);assert.deepEqual(await p.evaluate(()=>window.__p06.metrics().records[0]),rotated);
+ // Place a complete Guildhall house and drag it directly.
+ await p.locator('#edKind').selectOption('prefab');await p.locator('#edSearch').fill('');
+ await p.locator('#edItems button').filter({hasText:/Casa/i}).first().click();
+ let spot=points.find(q=>Math.abs(q.x-b.x)>100);assert.ok(spot);
+ await p.mouse.move(spot.x,spot.y);await p.waitForFunction(()=>window.__p06.ui().ghost,{},{timeout:60000});
+ await p.mouse.click(spot.x,spot.y);await p.waitForFunction(()=>!window.__p06.metrics().busy&&window.__p06.metrics().records.length===2,{},{timeout:120000});
+ await p.keyboard.press('Escape');
+ let original=await p.evaluate(()=>window.__p06.metrics().records[1]);assert.equal(original.kind,'prefab');
+ let hit=await p.evaluate(({spot,id})=>{for(let dy=-100;dy<=30;dy+=4)for(let dx=-55;dx<=55;dx+=4){let x=spot.x+dx,y=spot.y+dy;if(window.__p06.hitAt(x,y)===id&&window.__p06.probe(x,y))return {x,y}}return null},{spot,id:original.id});assert.ok(hit,'Placed house must be pickable');
+ await p.mouse.click(hit.x,hit.y);assert.equal(await p.evaluate(()=>window.__p06.ui().selected),original.id);
+ await p.mouse.move(hit.x,hit.y);await p.mouse.down();await p.mouse.move(hit.x+35,hit.y,{steps:6});
+ let drag=await p.evaluate(()=>window.__p06.ui());assert.ok(drag.ghost&&drag.ghostMeshes>0&&drag.opacity<1);
+ await p.keyboard.press('Escape');await p.mouse.up();assert.deepEqual(await p.evaluate(()=>window.__p06.metrics().records[1]),original);
+ await p.mouse.move(hit.x,hit.y);await p.mouse.down();await p.mouse.move(hit.x+35,hit.y,{steps:6});await p.mouse.up();
+ let houseMoved=await p.evaluate(()=>window.__p06.metrics().records[1]);assert.ok(Math.hypot(houseMoved.x-original.x,houseMoved.z-original.z)>.5);assert.equal(houseMoved.rot,original.rot);assert.equal(houseMoved.scale,original.scale);
+ await p.locator('#edUndo').click();await p.waitForFunction(()=>!window.__p06.metrics().busy);assert.deepEqual(await p.evaluate(()=>window.__p06.metrics().records[1]),original);
+ await p.locator('#edRedo').click();await p.waitForFunction(()=>!window.__p06.metrics().busy);assert.deepEqual(await p.evaluate(()=>window.__p06.metrics().records[1]),houseMoved);
+ console.log('R71_DIRECT_DRAG_PASS',JSON.stringify({original,houseMoved}));
  await p.locator('#edSave').click();await p.reload({waitUntil:'domcontentloaded',timeout:120000});await p.waitForFunction(()=>window.__p06?.ready,{},{timeout:600000});assert.deepEqual(await p.evaluate(()=>window.__p06.metrics().records[0]),rotated);
- assert.deepEqual(errors,[]);assert.deepEqual(missing,[]);await p.screenshot({path:'r7-ui-clean.png'});console.log('R7_UI_PASS',JSON.stringify({card,moved,rotated,errors,missing}));
+ assert.deepEqual(await p.evaluate(()=>window.__p06.metrics().records[1]),houseMoved);assert.deepEqual(errors,[]);assert.deepEqual(missing,[]);await p.screenshot({path:'r7-ui-clean.png'});console.log('R7_UI_PASS',JSON.stringify({card,moved,rotated,errors,missing}));
 }finally{console.log('R7_UI_ERRORS',JSON.stringify({errors,missing}));await browser.close()}

@@ -1,4 +1,4 @@
-name: GOLDEN R7 UI CLEAN - tested Pages deployment
+name: GOLDEN R7.2 - roads, rails and Unsung columns
 on:
   push:
     branches: [main]
@@ -48,6 +48,7 @@ jobs:
       - name: Apply R7 UI overlay and validate syntax
         run: |
           python3 r7/patch.py
+          python3 r7/infra.py
           node --input-type=module --check < site/game.js
       - name: Real browser editor controls, previews and persistence
         run: |

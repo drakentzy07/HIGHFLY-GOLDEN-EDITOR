@@ -40,5 +40,18 @@ try{
  await p.locator('#edRedo').click();await p.waitForFunction(()=>!window.__p06.metrics().busy);assert.deepEqual(await p.evaluate(()=>window.__p06.metrics().records[1]),houseMoved);
  console.log('R71_DIRECT_DRAG_PASS',JSON.stringify({original,houseMoved}));
  await p.locator('#edSave').click();await p.reload({waitUntil:'domcontentloaded',timeout:120000});await p.waitForFunction(()=>window.__p06?.ready,{},{timeout:600000});assert.deepEqual(await p.evaluate(()=>window.__p06.metrics().records[0]),rotated);
- assert.deepEqual(await p.evaluate(()=>window.__p06.metrics().records[1]),houseMoved);assert.deepEqual(errors,[]);assert.deepEqual(missing,[]);await p.screenshot({path:'r7-ui-clean.png'});console.log('R7_UI_PASS',JSON.stringify({card,moved,rotated,errors,missing}));
+ assert.deepEqual(await p.evaluate(()=>window.__p06.metrics().records[1]),houseMoved);
+ const infraIds=['infra-soil-8','infra-cobble-8','infra-marble-8','infra-rail-8','infra-column-4'];let created=[];
+ for(const [i,id] of infraIds.entries()){
+  await p.locator('#edKind').selectOption(i<3?'infra-roads':i===3?'infra-rails':'infra-structure');
+  await p.locator('#edSearch').fill(id);let item=p.locator('#edItems button').first();await item.locator('img.loaded').waitFor({timeout:120000});await item.click();
+  let ok=await p.evaluate(({i})=>window.__p06.place(-300+i*18,-145),{i});assert.equal(ok,true,id);
+  let rows=await p.evaluate(()=>window.__p06.metrics().records);assert.equal(rows.at(-1).name,id);assert.equal(rows.at(-1).kind,'infra');created.push(rows.at(-1));
+ }
+ await p.evaluate(()=>window.__p06.select('infra-soil-8'));assert.equal(await p.evaluate(()=>window.__p06.chain(-300,-120,-280,-120)),true);
+ let saved=await p.evaluate(()=>window.__p06.metrics().records);assert.equal(saved.filter(x=>x.name==='infra-soil-8').length,4);
+ let exported=await p.evaluate(()=>window.__p06.transfer());assert.ok(exported.records.some(x=>x.name==='infra-rail-8'));
+ await p.reload({waitUntil:'domcontentloaded',timeout:120000});await p.waitForFunction(()=>window.__p06?.ready,{},{timeout:600000});assert.deepEqual(await p.evaluate(()=>window.__p06.metrics().records),saved);
+ console.log('R72_PASS',JSON.stringify({placed:created.map(x=>x.name),chain:3,reloaded:saved.length}));
+ assert.deepEqual(errors,[]);assert.deepEqual(missing,[]);await p.screenshot({path:'r7-ui-clean.png'});console.log('R7_UI_PASS',JSON.stringify({card,moved,rotated,errors,missing}));
 }finally{console.log('R7_UI_ERRORS',JSON.stringify({errors,missing}));await browser.close()}

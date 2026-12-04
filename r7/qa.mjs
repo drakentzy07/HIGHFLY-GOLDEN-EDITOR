@@ -5,6 +5,7 @@ p.on('pageerror',e=>errors.push(String(e)));p.on('response',r=>{if(r.status()>=4
 try{
  await p.goto('http://127.0.0.1:4175/HIGHFLY-GOLDEN-EDITOR/?world=clean',{waitUntil:'domcontentloaded',timeout:120000});
  await p.waitForFunction(()=>window.__p06?.ready,{},{timeout:600000});
+ await p.locator('#r74Snap').click();assert.equal(await p.evaluate(()=>window.__p06.alignment().on),false);
  await p.locator('#edItems img.loaded').first().waitFor({timeout:120000});
  let card=await p.locator('#edItems button').first().evaluate(b=>({button:b.getBoundingClientRect().height,im:b.querySelector('img').getBoundingClientRect().height,label:b.querySelector('span').getBoundingClientRect().height,natural:b.querySelector('img').naturalWidth}));assert.ok(card.button>=card.im+card.label);assert.equal(card.natural,288);
  for(let id of ['edLeft','edUp','edRight','edDown','edFocus2','p06Left','p06Right'])assert.equal(await p.locator('#'+id).count(),0);
@@ -53,6 +54,7 @@ try{
  let exported=await p.evaluate(()=>window.__p06.transfer());assert.ok(exported.records.some(x=>x.name==='infra-rail-8'));
  await p.reload({waitUntil:'domcontentloaded',timeout:120000});await p.waitForFunction(()=>window.__p06?.ready,{},{timeout:600000});assert.deepEqual(await p.evaluate(()=>window.__p06.metrics().records),saved);
  // Use the actual mouse, not a direct chain API call, for both original paths.
+ if(await p.evaluate(()=>window.__p06.alignment().on))await p.locator('#r74Snap').click();
  for(const [button,id,l,width] of [['infraQuickSoil','infra-soil-8',8,4],['infraQuickCobble','infra-cobble-16',16,7.36]]){
   await p.locator('#'+button).click();assert.equal(await p.locator('#edKind').inputValue(),'infra-original-roads');
   await p.locator('img[data-key="infra:'+id+'"]').waitFor({timeout:60000});
@@ -64,6 +66,20 @@ try{
  }
  const roadSaved=await p.evaluate(()=>window.__p06.metrics().records);
  await p.reload({waitUntil:'domcontentloaded',timeout:120000});await p.waitForFunction(()=>window.__p06?.ready,{},{timeout:600000});assert.deepEqual(await p.evaluate(()=>window.__p06.metrics().records),roadSaved);
+ // Check exact grid edge matching and a fixed radial center.
+ await p.locator('#r74Snap').click(); // fresh reload defaults to ON, turn OFF for reference placement
+ assert.equal(await p.evaluate(()=>window.__p06.alignment().on),false);
+ await p.evaluate(()=>window.__p06.select('infra-marble-8'));assert.equal(await p.evaluate(()=>window.__p06.place(-250,-90)),true);
+ await p.keyboard.press('Escape');await p.locator('#r74Snap').click();
+ let snap=await p.evaluate(()=>window.__p06.alignPoint(-241.3,-90.4,'infra-marble-8'));
+ assert.equal(snap.x,-242);assert.equal(snap.z,-90);assert.equal(snap.rot,0);
+ // Place a column as a center reference; select remains after Escape.
+ await p.evaluate(()=>window.__p06.select('infra-column-4'));assert.equal(await p.evaluate(()=>window.__p06.place(-215,-95)),true);await p.keyboard.press('Escape');
+ await p.locator('#r74Center').click();let center=await p.evaluate(()=>window.__p06.alignment().center);assert.ok(center);assert.ok(Math.abs(center.x+215)<1);
+ let diagonals=await p.evaluate(c=>[[1,1],[-1,1],[-1,-1],[1,-1]].map(([x,z])=>window.__p06.alignDrag(c.x,c.z,c.x+x*20,c.z+z*18,'infra-cobble-8')),center);
+ for(let d of diagonals){assert.ok(d.radial);assert.ok(Math.abs(Math.abs(d.b.x-d.a.x)-Math.abs(d.b.z-d.a.z))<1e-6)}
+ await p.locator('#r74Center').click();assert.equal(await p.evaluate(()=>window.__p06.alignment().center),null);
+ console.log('R74_PASS',JSON.stringify({snap,center,diagonals}));
  console.log('R72_PASS',JSON.stringify({placed:created.map(x=>x.name),chain:3,reloaded:saved.length}));
  assert.deepEqual(errors,[]);assert.deepEqual(missing,[]);await p.screenshot({path:'r7-ui-clean.png'});console.log('R7_UI_PASS',JSON.stringify({card,moved,rotated,errors,missing}));
 }finally{console.log('R7_UI_ERRORS',JSON.stringify({errors,missing}));await browser.close()}

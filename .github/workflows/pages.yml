@@ -1,4 +1,4 @@
-name: GOLDEN R7.2 - roads, rails and Unsung columns
+name: GOLDEN R7.4 - intelligent alignment guides
 on:
   push:
     branches: [main]
@@ -49,6 +49,7 @@ jobs:
         run: |
           python3 r7/patch.py
           python3 r7/infra.py
+          python3 r7/guides.py
           node --input-type=module --check < site/game.js
       - name: Real browser editor controls, previews and persistence
         run: |
